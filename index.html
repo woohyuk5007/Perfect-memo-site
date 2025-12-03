@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <title>창신의 얼굴 우혁 한의 사이트</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 0; padding: 0; background-color: #f4f4f9; }
+    header { background: #4CAF50; color: white; padding: 15px; text-align: center; }
+    nav { background: #333; color: white; padding: 10px; display: flex; justify-content: center; }
+    nav a { color: white; margin: 0 15px; text-decoration: none; }
+    .container { padding: 20px; }
+    .hidden { display: none; }
+    textarea { width: 100%; height: 300px; margin-bottom: 10px; }
+    input, button { padding: 10px; margin: 5px 0; width: 150px; }
+    #notesList, #vocabList, #rankingList { margin-top: 20px; }
+    .note-item, .vocab-item { border: 1px solid #ccc; padding: 10px; margin-bottom: 5px; background: #fff; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>창신의 얼굴 우혁 한의 사이트</h1>
+  </header>
+
+  <nav>
+    <a href="#" onclick="showPage('home')">홈</a>
+    <a href="#" onclick="showPage('memo')">메모장</a>
+    <a href="#" onclick="showPage('vocab')">암기</a>
+    <a href="#" onclick="showPage('faq')">자주하는 질문</a>
+    <a href="#" onclick="showPage('support')">고객센터</a>
+  </nav>
+
+  <div class="container">
+    <!-- 홈 -->
+    <div id="home">
+      <h2>환영합니다!</h2>
+      <p>이곳은 창신의 얼굴 우혁 한의 사이트입니다. 계정을 만들고 메모와 암기 게임을 즐기세요!</p>
+      <h3>로그인 / 회원가입</h3>
+      <input type="text" id="username" placeholder="아이디"><br>
+      <input type="password" id="password" placeholder="비밀번호"><br>
+      <input type="password" id="password2" placeholder="비밀번호 재입력"><br>
+      <button onclick="register()">회원가입</button>
+      <button onclick="login()">로그인</button>
+      <p id="authMessage"></p>
+    </div>
+
+    <!-- 메모장 -->
+    <div id="memo" class="hidden">
+      <h2>메모장</h2>
+      <button onclick="startMemo()">Start Now</button><br><br>
+      <div id="memoArea" class="hidden">
+        <input type="text" id="noteTitle" placeholder="제목 입력"><br>
+        <textarea id="noteContent" placeholder="여기에 메모를 작성하세요"></textarea><br>
+        <button onclick="saveNote()">저장</button>
+        <button onclick="loadNotes()">불러오기</button>
+        <button onclick="summarizeNote()">AI 요약</button>
+        <p id="aiSummary"></p>
+        <div id="notesList"></div>
+      </div>
+    </div>
+
+    
+ <!-- 암기 -->
+<div id="vocab" class="hidden">
+  <h2>암기</h2>
+  <input type="text" id="vocabWord" placeholder="단어"
+style="width: 1000px; height: 32px; font-size: 18px;"
+    ><br>
+  <input type="text" id="vocabMeaning" placeholder="뜻"
+style="width: 1000px; height: 32px; font-size: 18px;"
+    ><br>
+  <button onclick="saveVocab()">저장</button>
+  <button onclick="loadVocabs()">불러오기</button>
+  <div id="vocabList"></div>
+
+  <h3>게임</h3>
+  <button onclick="startGame()">게임 시작</button>
+
+  <div id="gameArea" class="hidden">
+    <p id="gameWord"></p>
+
+    <!-- 여기만 수정됨 (크기 확대) -->
+    <input
+      type="text"
+      id="gameAnswer"
+      placeholder="뜻 입력"
+      style="width: 1000px; height: 32px; font-size: 18px;"
+    ><br>
+
+    <button onclick="checkAnswer()">제출</button>
+    <button id="nextBtn" class="hidden" onclick="nextWord()">다음</button>
+    <button id="retryBtn" class="hidden" onclick="retryWord()">다시시도</button>
+
+    <p id="gameResult"></p>
+    <p>점수: <span id="score">0</span></p>
+  </div>
+
+  <h3>랭킹</h3>
+  <div id="rankingList"></div>
+</div>
+    <!-- FAQ -->
+    <div id="faq" class="hidden">
+      <h2>자주하는 질문</h2>
+      <p>Q: 저장한 것들이 다 날라갔어요<br>A: 죄송합니다 그 부분은 어쩔수 없습니다</p>
+    </div>
+
+    <!-- 고객센터 -->
+    <div id="support" class="hidden">
+      <h2>고객센터</h2>
+      <p>문의사항은 woohyuk5007@gmail.com 으로 보내주세요.</p>
+    </div>
+  </div>
+
+  <script>
+    let users = {};
+    let currentUser = null;
+    let currentWordIndex = null;
+    let currentWord = null;
+    let wrongWords = [];
+
+    function showPage(pageId) {
+      document.querySelectorAll('.container > div').forEach(div => div.classList.add('hidden'));
+      document.getElementById(pageId).classList.remove('hidden');
+    }
+
+    // 회원가입
+    function register() {
+      const user = document.getElementById('username').value;
+      const pass = document.getElementById('password').value;
+      const pass2 = document.getElementById('password2').value;
+      if (pass !== pass2) {
+        document.getElementById('authMessage').innerText = "비밀번호가 일치하지 않습니다.";
+        return;
+      }
+      if (users[user]) {
+        document.getElementById('authMessage').innerText = "이미 존재하는 아이디입니다.";
+      } else {
+        users[user] = { pass: pass, score: 0 };
+        document.getElementById('authMessage').innerText = "회원가입 성공!";
+      }
+    }
+
+    // 로그인
+    function login() {
+      const user = document.getElementById('username').value;
+      const pass = document.getElementById('password').value;
+      if (users[user] && users[user].pass === pass) {
+        currentUser = user;
+        document.getElementById('authMessage').innerText = "로그인 성공!";
+      } else {
+        document.getElementById('authMessage').innerText = "아이디나 비밀번호가 잘못되었습니다.";
+      }
+    }
+
+    // 메모장
+    function startMemo() {
+      if (!currentUser) { alert("로그인 후 이용 가능합니다."); return; }
+      document.getElementById('memoArea').classList.remove('hidden');
+    }
+
+    function saveNote() {
+      const title = document.getElementById('noteTitle').value;
+      const content = document.getElementById('noteContent').value;
+      if (!title || !content) { alert("제목과 내용을 입력하세요."); return; }
+      let notes = JSON.parse(localStorage.getItem(currentUser + "_notes")) || [];
+      notes.push({ title, content });
+      localStorage.setItem(currentUser + "_notes", JSON.stringify(notes));
+      alert("메모 저장 완료!");
+    }
+
+    function loadNotes() {
+      let notes = JSON.parse(localStorage.getItem(currentUser + "_notes")) || [];
+      let listDiv = document.getElementById('notesList');
+      listDiv.innerHTML = "";
+      notes.forEach((note, index) => {
+        let div = document.createElement('div');
+        div.className = "note-item";
+        div.innerHTML = `<b>${note.title}</b><p>${note.content}</p>
+          <button onclick="editNote(${index})">수정</button>
+          <button onclick="deleteNote(${index})">삭제</button>`;
+        listDiv.appendChild(div);
+      });
+    }
+
+    function editNote(index) {
+      let notes = JSON.parse(localStorage.getItem(currentUser + "_notes")) || [];
+      let note = notes[index];
+      document.getElementById('noteTitle').value = note.title;
+      document.getElementById('noteContent').value = note.content;
+    }
+
+    function deleteNote(index) {
+      let notes = JSON.parse(localStorage.getItem(currentUser + "_notes")) || [];
+      notes.splice(index, 1);
+      localStorage.setItem(currentUser + "_notes", JSON.stringify(notes));
+      loadNotes();
+    }
+
+    // 암기
+    function saveVocab() {
+      const word = document.getElementById('vocabWord').value;
+      const meaning = document.getElementById('vocabMeaning').value;
+      if (!word || !meaning) { alert("단어와 뜻을 입력하세요."); return; }
+      let vocabs = JSON.parse(localStorage.getItem(currentUser + "_vocabs")) || [];
+      vocabs.push({ word, meaning });
+      localStorage.setItem(currentUser + "_vocabs", JSON.stringify(vocabs));
+      alert("단어 저장 완료!");
+    }
+
+    function loadVocabs() {
+      let vocabs = JSON.parse(localStorage.getItem(currentUser + "_vocabs")) || [];
+      let listDiv = document.getElementById('vocabList');
+      listDiv.innerHTML = "";
+      vocabs.forEach((vocab, index) => {
+        let div = document.createElement('div');
+        div.className = "vocab-item";
+        div.innerHTML = `<b>${vocab.word}</b>: ${vocab.meaning}
+          <button onclick="deleteVocab(${index})">삭제</button>`;
+        listDiv.appendChild(div);
+      });
+    }
+
+    function deleteVocab(index) {
+      let vocabs = JSON.parse(localStorage.getItem(currentUser + "_vocabs")) || [];
+      vocabs.splice(index, 1);
+      localStorage.setItem(currentUser + "_vocabs", JSON.stringify(vocabs));
+      loadVocabs();
+    }
+
+    // 게임
+    function startGame() {
+      if (!currentUser) { alert("로그인 후 이용 가능합니다."); return; }
+      document.getElementById('gameArea').classList.remove('hidden');
+      nextWord();
+    }
+
+    function nextWord() {
+      let vocabs = JSON.parse(localStorage.getItem(currentUser + "_vocabs")) || [];
+      if (vocabs.length === 0) { alert("단어를 먼저 저장하세요."); return; }
+      let pool = wrongWords.length > 0 ? wrongWords : vocabs;
+      currentWordIndex = Math.floor(Math.random() * pool.length);
+      currentWord = pool[currentWordIndex];
+      document.getElementById('gameWord').innerText = "단어: " + currentWord.word;
+      document.getElementById('gameAnswer').value = "";
+      document.getElementById('gameResult').innerText = "";
+      document.getElementById('nextBtn').classList.add('hidden');
+      document.getElementById('retryBtn').classList.add('hidden');
+    }
+
+    function checkAnswer() {
+      let answer = document.getElementById('gameAnswer').value.trim();
+      let correct = currentWord.meaning.trim();
+      if (answer.replace(/\s+/g, '') === correct.replace(/\s+/g, '')) {
+        users[currentUser].score += 1;
+        document.getElementById('gameResult').innerText = "정답! +1점";
+        wrongWords = wrongWords.filter(w => w.word !== currentWord.word);
+        document.getElementById('nextBtn').classList.remove('hidden');
+      } else {
+        users[currentUser].score -= 0.5;
+        document.getElementById('gameResult').innerText = "오답! -0.5점";
+        if (!wrongWords.find(w => w.word === currentWord.word)) wrongWords.push(currentWord);
+        document.getElementById('nextBtn').classList.remove('hidden');
+        document.getElementById('retryBtn').classList.remove('hidden');
+      }
+      document.getElementById('score').innerText = users[currentUser].score;
+      updateRanking();
+    }
+
+    function retryWord() {
+      document.getElementById('gameAnswer').value = "";
+      document.getElementById('gameResult').innerText = "";
+      document.getElementById('nextBtn').classList.add('hidden');
+      document.getElementById('retryBtn').classList.add('hidden');
+    }
+
+    // 랭킹
+    function updateRanking() {
+      let rankingDiv = document.getElementById('rankingList');
+      rankingDiv.innerHTML = "";
+      Object.keys(users).forEach(user => {
+        let p = document.createElement('p');
+        p.innerText = `${user}: ${users[user].score}포인트`;
+        rankingDiv.appendChild(p);
+      });
+    }
+  </script>
+</body>
+</html>
